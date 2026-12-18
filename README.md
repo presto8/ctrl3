@@ -2,21 +2,24 @@
 
 Run a command when Ctrl is tapped three times in a row on X11 (e.g. under XFCE).
 
-Uses the X `RECORD` extension through cgo (`libXtst`, `libX11`): Ctrl keeps working
-normally, and only three isolated Ctrl taps within a short window trigger the command.
-Chords like Ctrl+C or Ctrl+Shift+T reset the counter.
+Pure Go, no cgo: it speaks the X11 protocol directly (including Xauthority auth) and
+uses the X `RECORD` extension to watch key events, so it builds as a fully static
+binary. Ctrl keeps working normally; only three isolated Ctrl taps within a short
+window trigger the command. Chords like Ctrl+C or Ctrl+Shift+T reset the counter.
 
 ## Build
 
 ```bash
-sudo apt install libxtst-dev libx11-dev
-go build -o ctrl3 .
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ctrl3 .
 ```
+
+No libraries or headers needed at build or run time.
 
 ## Run
 
 ```bash
-./ctrl3
+./ctrl3                                   # default: notify-send
+./ctrl3 <command> [args...]               # custom command
 ```
 
 Needs `DISPLAY` set, so run it from inside your X session. To autostart, add it under
@@ -26,6 +29,6 @@ Needs `DISPLAY` set, so run it from inside your X session. To autostart, add it 
 
 Edit the constants at the top of `ctrl3.go`:
 
-- `command` — what to run on three taps (default: `notify-send "Ctrl×3" "Three Ctrl taps detected!"`)
+- `command` — default action (overridable on the command line)
 - `tapsNeeded` — number of taps (default `3`)
 - `window` — max gap between taps (default `600ms`)
